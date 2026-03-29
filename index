@@ -1,0 +1,330 @@
+import React, { useState, useEffect } from 'react';
+import { Info, CheckCircle2, AlertCircle, Trash2, Trophy, ArrowRight, PlayCircle } from 'lucide-react';
+
+const App = () => {
+  // State Dasar
+  const [slicesA, setSlicesA] = useState(2);
+  const [selectedA, setSelectedA] = useState(0);
+  const [toppingA, setToppingA] = useState('meses');
+  
+  const [slicesB, setSlicesB] = useState(4);
+  const [selectedB, setSelectedB] = useState(0);
+  const [toppingB, setToppingB] = useState('keju');
+
+  // State Game/Soal Cerita
+  const [isChallengeMode, setIsChallengeMode] = useState(false);
+  const [currentLevel, setCurrentLevel] = useState(0);
+  const [showSuccess, setShowSuccess] = useState(false);
+
+  const questions = [
+    {
+      story: "Budi ingin membagi martabak cokelatnya menjadi 2 bagian dan mengambil 1 bagian. Susi punya martabak keju yang dipotong 4. Berapa bagian yang harus diambil Susi agar porsinya SAMA BESAR dengan Budi?",
+      targetA: { slices: 2, selected: 1 },
+      targetB: { slices: 4, selected: 2 },
+      hint: "Coba buat 1/2 di Loyang A, lalu cari porsi yang sama di Loyang B."
+    },
+    {
+      story: "Ibu memotong martabak kacang menjadi 3 bagian dan memberikan 1 bagian ke Adik. Kakak punya martabak cokelat yang dipotong 6. Bantu Kakak mengambil porsi yang SENILAI dengan milik Adik!",
+      targetA: { slices: 3, selected: 1 },
+      targetB: { slices: 6, selected: 2 },
+      hint: "1/3 itu sama dengan berapa per enam?"
+    },
+    {
+      story: "Di pesta ulang tahun, ada martabak yang dipotong 8 bagian dan sudah dimakan 4 bagian. Coba sajikan porsi yang sama besarnya menggunakan martabak yang dipotong hanya 2 bagian!",
+      targetA: { slices: 8, selected: 4 },
+      targetB: { slices: 2, selected: 1 },
+      hint: "Setengah dari 8 itu 4, nah kalau setengah dari 2 itu berapa?"
+    }
+  ];
+
+  // Helper Matematika
+  const calculateGCD = (a, b) => (b === 0 ? a : calculateGCD(b, a % b));
+  const getSimplified = (n, d) => {
+    if (n === 0) return "0";
+    const common = calculateGCD(n, d);
+    return `${n / common}/${d / common}`;
+  };
+
+  const valA = selectedA / slicesA;
+  const valB = selectedB / slicesB;
+  const isEquivalent = Math.abs(valA - valB) < 0.0001 && (selectedA > 0 || selectedB > 0);
+
+  // Cek Jawaban Soal Cerita
+  useEffect(() => {
+    if (isChallengeMode) {
+      const q = questions[currentLevel];
+      const matchA = slicesA === q.targetA.slices && selectedA === q.targetA.selected;
+      const matchB = slicesB === q.targetB.slices && selectedB === q.targetB.selected;
+      
+      if (matchA && matchB) {
+        setShowSuccess(true);
+      } else {
+        setShowSuccess(false);
+      }
+    }
+  }, [selectedA, slicesA, selectedB, slicesB, currentLevel, isChallengeMode]);
+
+  const resetAll = () => {
+    setSelectedA(0);
+    setSelectedB(0);
+    setShowSuccess(false);
+  };
+
+  const nextLevel = () => {
+    if (currentLevel < questions.length - 1) {
+      setCurrentLevel(currentLevel + 1);
+      resetAll();
+    } else {
+      setIsChallengeMode(false);
+      setCurrentLevel(0);
+      alert("Selamat! Kamu telah menyelesaikan semua tantangan!");
+    }
+  };
+
+  // Komponen Visual Martabak
+  const MartabakSlice = ({ index, total, topping }) => {
+    const angleStep = 360 / total;
+    const startAngle = index * angleStep;
+    const endAngle = (index + 1) * angleStep;
+    const largeArcFlag = angleStep > 180 ? 1 : 0;
+    const centerX = 100, centerY = 100, radius = 90, doughRadius = 75;
+
+    const getPath = (r) => {
+      const x1 = centerX + r * Math.cos((startAngle - 90) * (Math.PI / 180));
+      const y1 = centerY + r * Math.sin((startAngle - 90) * (Math.PI / 180));
+      const x2 = centerX + r * Math.cos((endAngle - 90) * (Math.PI / 180));
+      const y2 = centerY + r * Math.sin((endAngle - 90) * (Math.PI / 180));
+      return `M ${centerX} ${centerY} L ${x1} ${y1} A ${r} ${r} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
+    };
+
+    const getToppingFill = () => {
+      if (topping === 'keju') return "url(#patternKeju)";
+      if (topping === 'kacang') return "url(#patternKacang)";
+      return "url(#patternMeses)";
+    };
+
+    return (
+      <g>
+        <path d={getPath(radius)} fill="#8d4f2e" stroke="#5d3019" strokeWidth="0.5" />
+        <path d={getPath(doughRadius)} fill="#fff59d" stroke="#f9a825" strokeWidth="0.3" />
+        <path d={getPath(doughRadius)} fill={getToppingFill()} opacity="0.9" />
+      </g>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-[#fdfaf3] p-4 md:p-6 font-sans text-stone-800">
+      <div className="max-w-6xl mx-auto">
+        
+        {/* Header & Mode Switcher */}
+        <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+          <div className="text-center md:text-left">
+            <h1 className="text-3xl font-black text-amber-950 tracking-tight">KEDAI TERANG BULAN INTERAKTIF</h1>
+            <p className="text-amber-800 font-medium">Media Belajar Pecahan Senilai</p>
+          </div>
+          <button 
+            onClick={() => { setIsChallengeMode(!isChallengeMode); resetAll(); }}
+            className={`px-6 py-3 rounded-2xl font-black flex items-center gap-2 transition-all shadow-lg ${isChallengeMode ? 'bg-amber-600 text-white' : 'bg-white text-amber-950 border-2 border-amber-600'}`}
+          >
+            {isChallengeMode ? <Info size={20} /> : <PlayCircle size={20} />}
+            {isChallengeMode ? "MODE EKSPLORASI" : "MODE TANTANGAN SOAL"}
+          </button>
+        </div>
+
+        {/* Challenge Box */}
+        {isChallengeMode && (
+          <div className="bg-white p-6 rounded-[2.5rem] shadow-xl border-t-8 border-blue-500 mb-8 animate-in fade-in slide-in-from-top-4 duration-500">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="bg-blue-600 text-white px-4 py-1 rounded-full text-xs font-black uppercase">Level {currentLevel + 1}</div>
+              <h3 className="font-black text-blue-900 uppercase tracking-tight">Tantangan Soal Cerita</h3>
+            </div>
+            <p className="text-lg font-bold text-slate-700 leading-relaxed italic mb-4">
+              "{questions[currentLevel].story}"
+            </p>
+            {!showSuccess && (
+              <div className="text-xs text-blue-500 font-bold bg-blue-50 p-3 rounded-xl border border-blue-100 flex items-center gap-2">
+                <Info size={14} /> Tips: {questions[currentLevel].hint}
+              </div>
+            )}
+            {showSuccess && (
+              <div className="bg-green-100 p-4 rounded-2xl border-2 border-green-300 flex flex-col md:flex-row items-center justify-between gap-4 animate-bounce">
+                <div className="flex items-center gap-3 text-green-800 font-black">
+                  <Trophy className="text-green-600" /> JAWABAN BENAR! KAMU HEBAT!
+                </div>
+                <button onClick={nextLevel} className="bg-green-600 text-white px-8 py-2 rounded-xl font-black hover:bg-green-700 flex items-center gap-2">
+                  SOAL BERIKUTNYA <ArrowRight size={18} />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Main Interface */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          
+          {/* Loyang A */}
+          <div className="bg-white p-6 rounded-[2.5rem] shadow-xl border-b-8 border-amber-600">
+            <div className="flex justify-between items-start mb-4">
+              <h2 className="text-xl font-black text-amber-900">LOYANG A</h2>
+              <div className="flex gap-1">
+                {['meses', 'keju', 'kacang'].map(t => (
+                  <button key={t} onClick={() => setToppingA(t)} className={`w-8 h-8 rounded-full border-2 transition-all ${toppingA === t ? 'border-amber-600 scale-110 shadow-md' : 'border-transparent opacity-40'}`}>
+                    {t === 'meses' ? '🍫' : t === 'keju' ? '🧀' : '🥜'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-amber-50 p-4 rounded-2xl mb-6 flex items-center justify-between border border-amber-100">
+               <div className="text-center">
+                  <span className="text-2xl font-black block leading-none">{selectedA}</span>
+                  <div className="w-8 h-1 bg-amber-900 mx-auto my-1 rounded-full"></div>
+                  <span className="text-2xl font-black block leading-none">{slicesA}</span>
+               </div>
+               <div className="flex-1 ml-6 space-y-4">
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-amber-700 block mb-1">Penyebut: {slicesA}</label>
+                    <input type="range" min="1" max="60" value={slicesA} onChange={e => setSlicesA(parseInt(e.target.value))} className="w-full accent-amber-600" />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-amber-700 block mb-1">Pembilang: {selectedA}</label>
+                    <input type="range" min="0" max={slicesA} value={selectedA} onChange={e => setSelectedA(parseInt(e.target.value))} className="w-full accent-amber-600" />
+                  </div>
+               </div>
+            </div>
+
+            <div className="aspect-square bg-stone-100 rounded-3xl relative flex items-center justify-center overflow-hidden shadow-inner">
+               <svg viewBox="0 0 200 200" className="w-full h-full p-4 drop-shadow-md">
+                 <defs>
+                   <pattern id="patternMeses" x="0" y="0" width="16" height="16" patternUnits="userSpaceOnUse">
+                      <rect width="2.5" height="7" rx="1.2" x="2" y="2" fill="#3b1e1e" transform="rotate(30)" />
+                      <rect width="2.5" height="6" rx="1.2" x="9" y="5" fill="#2a1515" transform="rotate(-20)" />
+                      <rect width="2.5" height="8" rx="1.2" x="5" y="10" fill="#3b1e1e" transform="rotate(80)" />
+                   </pattern>
+                   <pattern id="patternKeju" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+                      <rect width="14" height="2" rx="1" x="2" y="4" fill="#fff176" transform="rotate(5)" />
+                      <rect width="12" height="2" rx="1" x="5" y="12" fill="#fdd835" transform="rotate(-15)" />
+                   </pattern>
+                   <pattern id="patternKacang" x="0" y="0" width="18" height="18" patternUnits="userSpaceOnUse">
+                      <circle cx="4" cy="4" r="2.5" fill="#e0c097" />
+                      <circle cx="12" cy="12" r="2.2" fill="#d2b48c" />
+                   </pattern>
+                 </defs>
+                 <circle cx="100" cy="100" r="92" fill="#d7ccc8" />
+                 {Array.from({ length: slicesA }).map((_, i) => (
+                   <g key={i} opacity={i < selectedA ? 0.2 : 1}>
+                      <MartabakSlice index={i} total={slicesA} topping={toppingA} />
+                   </g>
+                 ))}
+               </svg>
+            </div>
+          </div>
+
+          {/* Meja Sajian Tengah */}
+          <div className="flex flex-col gap-4">
+            <div className="bg-white p-6 rounded-[3rem] shadow-2xl border-t-8 border-blue-600 flex-1">
+              <h2 className="text-center font-black text-2xl text-blue-900 mb-6 uppercase">Meja Sajian</h2>
+              
+              <div className="grid grid-cols-2 gap-4 h-[320px]">
+                <div className="relative bg-slate-50 rounded-3xl border-2 border-dashed border-blue-100 flex items-center justify-center p-2 overflow-hidden shadow-inner">
+                  <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-lg">
+                    <circle cx="100" cy="100" r="94" fill="white" />
+                    {Array.from({ length: selectedA }).map((_, i) => (
+                      <MartabakSlice key={i} index={i} total={slicesA} topping={toppingA} />
+                    ))}
+                  </svg>
+                  <div className="absolute top-2 left-2 px-3 py-1 bg-amber-600 text-white text-[9px] rounded-full font-black">PIRING A</div>
+                </div>
+
+                <div className="relative bg-slate-50 rounded-3xl border-2 border-dashed border-blue-100 flex items-center justify-center p-2 overflow-hidden shadow-inner">
+                  <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-lg">
+                    <circle cx="100" cy="100" r="94" fill="white" />
+                    {Array.from({ length: selectedB }).map((_, i) => (
+                      <MartabakSlice key={i} index={i} total={slicesB} topping={toppingB} />
+                    ))}
+                  </svg>
+                  <div className="absolute top-2 right-2 px-3 py-1 bg-orange-600 text-white text-[9px] rounded-full font-black">PIRING B</div>
+                </div>
+              </div>
+
+              <div className={`mt-6 p-4 rounded-2xl text-center font-black text-lg transition-all shadow-md border-2 ${isEquivalent ? 'bg-green-100 text-green-800 border-green-200' : 'bg-blue-50 text-blue-800 border-blue-100'}`}>
+                {isEquivalent ? "🤩 PECAHAN SENILAI!" : 
+                 (selectedA === 0 && selectedB === 0) ? "AYO SAJIKAN!" :
+                 valA > valB ? "🍽️ PIRING A LEBIH BANYAK" : "🍽️ PIRING B LEBIH BANYAK"}
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+                <div className="bg-amber-50 p-2 rounded-xl text-center font-bold">SEDERHANA A: {getSimplified(selectedA, slicesA)}</div>
+                <div className="bg-orange-50 p-2 rounded-xl text-center font-bold">SEDERHANA B: {getSimplified(selectedB, slicesB)}</div>
+              </div>
+            </div>
+            
+            <button onClick={resetAll} className="w-full py-4 bg-red-500 hover:bg-red-600 text-white rounded-2xl font-black shadow-lg transition active:scale-95 flex items-center justify-center gap-2 text-sm uppercase">
+              <Trash2 size={18} /> Bersihkan Piring
+            </button>
+          </div>
+
+          {/* Loyang B */}
+          <div className="bg-white p-6 rounded-[2.5rem] shadow-xl border-b-8 border-orange-600">
+            <div className="flex justify-between items-start mb-4">
+              <div className="flex gap-1">
+                {['meses', 'keju', 'kacang'].map(t => (
+                  <button key={t} onClick={() => setToppingB(t)} className={`w-8 h-8 rounded-full border-2 transition-all ${toppingB === t ? 'border-orange-600 scale-110 shadow-md' : 'border-transparent opacity-40'}`}>
+                    {t === 'meses' ? '🍫' : t === 'keju' ? '🧀' : '🥜'}
+                  </button>
+                ))}
+              </div>
+              <h2 className="text-xl font-black text-orange-900 text-right">LOYANG B</h2>
+            </div>
+
+            <div className="bg-orange-50 p-4 rounded-2xl mb-6 flex items-center justify-between border border-orange-100">
+               <div className="flex-1 mr-6 space-y-4">
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-orange-700 block mb-1">Penyebut: {slicesB}</label>
+                    <input type="range" min="1" max="60" value={slicesB} onChange={e => setSlicesB(parseInt(e.target.value))} className="w-full accent-orange-600" />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-black uppercase text-orange-700 block mb-1">Pembilang: {selectedB}</label>
+                    <input type="range" min="0" max={slicesB} value={selectedB} onChange={e => setSelectedB(parseInt(e.target.value))} className="w-full accent-orange-600" />
+                  </div>
+               </div>
+               <div className="text-center">
+                  <span className="text-2xl font-black block leading-none">{selectedB}</span>
+                  <div className="w-8 h-1 bg-orange-900 mx-auto my-1 rounded-full"></div>
+                  <span className="text-2xl font-black block leading-none">{slicesB}</span>
+               </div>
+            </div>
+
+            <div className="aspect-square bg-stone-100 rounded-3xl relative flex items-center justify-center overflow-hidden shadow-inner">
+               <svg viewBox="0 0 200 200" className="w-full h-full p-4 drop-shadow-md">
+                 <circle cx="100" cy="100" r="92" fill="#d7ccc8" />
+                 {Array.from({ length: slicesB }).map((_, i) => (
+                   <g key={i} opacity={i < selectedB ? 0.2 : 1}>
+                      <MartabakSlice index={i} total={slicesB} topping={toppingB} />
+                   </g>
+                 ))}
+               </svg>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Education Notes */}
+        {!isChallengeMode && (
+          <div className="mt-8 bg-amber-950 text-amber-100 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-8 opacity-10 text-8xl font-black italic">1/2</div>
+            <h3 className="text-2xl font-black mb-4 flex items-center gap-2">
+              <Info className="text-amber-400" /> Tahukah Kamu?
+            </h3>
+            <p className="max-w-3xl leading-relaxed text-amber-200/90 text-sm md:text-base">
+              Meskipun martabak dipotong menjadi banyak bagian kecil, jika jumlah bagian yang kamu ambil tetap menutupi area yang sama, maka nilainya <b>Tetap Sama</b>. Contohnya, <b>1/2</b> sama dengan <b>2/4</b>, <b>4/8</b>, bahkan <b>15/30</b>!
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default App;
+
